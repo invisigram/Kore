@@ -32,4 +32,8 @@
         android:title="@string/play_from_here"
         android:orderInCategory="4"
         app:showAsAction="never" />
+    <item android:id="@+id/action_info_item"
+        android:title="@string/info"
+        android:orderInCategory="5"
+        app:showAsAction="never" />
 </menu>

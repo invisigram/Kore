@@ -523,7 +523,7 @@ public class MediaFileListFragment extends AbstractListFragment {
 		private void showInfoDialog(final FileLocation loc) {
 				if (getActivity() == null) return;
 				new androidx.appcompat.app.AlertDialog.Builder(getActivity())
-					.setTitle(loc.Title)
+					.setTitle(loc.title)
 					.setMessage(loc.plot)
 					.setPositiveButton(R.string.play, (dialog, which) -> playMediaFile(loc.file))
 					.setNegativeButton(android.R.string.cancel, null)
