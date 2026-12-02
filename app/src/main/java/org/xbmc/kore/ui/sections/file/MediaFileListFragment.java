@@ -477,12 +477,18 @@ public class MediaFileListFragment extends AbstractListFragment {
                 final int position = (Integer)v.getTag();
                 if (fileLocationItems != null) {
                     final FileLocation loc = fileLocationItems.get(position);
-                    if (!loc.isDirectory) {
+                    if (!loc.isDirectory || loc.hasPlot()) {
                         final PopupMenu popupMenu = new PopupMenu(getActivity(), v);
                         popupMenu.getMenuInflater().inflate(R.menu.file_list_item, popupMenu.getMenu());
                         
-                        if (TextUtils.isEmpty(loc.plot)) {
+                        if (!loc.hasPlot()) {
 							popupMenu.getMenu().findItem(R.id.action_info_item).setVisible(false);
+							}
+						if (loc.isDirectory) {
+							popupMenu.getMenu().findItem(R.id.action_queue_item).setVisible(false);
+							popupMenu.getMenu().findItem(R.id.action_play_item).setVisible(false);
+							popupMenu.getMenu().findItem(R.id.action_play_local_item).setVisible(false);
+							popupMenu.getMenu().findItem(R.id.action_play_from_this_item).setVisible(false);
 							}
                         
                         popupMenu.setOnMenuItemClickListener(item -> {
@@ -522,12 +528,15 @@ public class MediaFileListFragment extends AbstractListFragment {
 
 		private void showInfoDialog(final FileLocation loc) {
 				if (getActivity() == null) return;
-				new androidx.appcompat.app.AlertDialog.Builder(getActivity())
-					.setTitle(loc.title)
-					.setMessage(loc.plot)
-					.setPositiveButton(R.string.play, (dialog, which) -> playMediaFile(loc.file))
-					.setNegativeButton(android.R.string.cancel, null)
-					.show();
+				androidx.appcompat.app.AlertDialog.Builder builder =
+					new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+						.setTitle(loc.title)
+						.setMessage(UIUtils.applyMarkup(getActivity(), loc.plot))
+						.setNegativeButton(android.R.string.cancel, null);
+				if (!loc.isDirectory) {
+					builder.setPositiveButton(R.string.play, (dialog, which) -> playMediaFile(loc.file));
+				}
+				builder.show();
 		}
 
         MediaFileListAdapter(Context context, int resource) {
@@ -642,7 +651,7 @@ public class MediaFileListFragment extends AbstractListFragment {
                                                  fileLocation.artUrl, fileLocation.title,
                                                  art, artWidth, artHeight);
             // For the popup menu
-            if (fileLocation.isDirectory) {
+            if (fileLocation.isDirectory && !fileLocation.hasPlot()) {
                 contextMenu.setVisibility(View.GONE);
             } else {
                 contextMenu.setVisibility(View.VISIBLE);
@@ -690,13 +699,21 @@ public class MediaFileListFragment extends AbstractListFragment {
             this.artUrl = artUrl;
             this.plot = plot;
         }
-
+		
+		public boolean hasPlot() {
+					if (TextUtils.isEmpty(plot)) return false;
+					//strip Kodi BBCode tags like [B][/B], [i], [COLOR...], etc.
+					String plainText = plot.replaceAll("\\[/?([bBiIuUsS]|cr|CR|color[^\\]]*|COLOR[^\\]]]|capital|CAPITAL|lowercase|LOWERCASE|light|LIGHT|uppercase|UPPERCASE)\\]", "").trim();
+					return !plainText.isEmpty();
+			}
 
         public static FileLocation newInstanceFromItemFile(Context context, ListType.ItemFile itemFile, FileLocation parentDirectory) {
             String DELIMITER = "  |  ";
             String title, details;
             int duration;
-
+			
+			
+			
             switch (itemFile.type) {
                 case ListType.ItemBase.TYPE_MOVIE:
                     title = itemFile.title;
