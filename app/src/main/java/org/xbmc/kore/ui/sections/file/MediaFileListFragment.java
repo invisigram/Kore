@@ -248,7 +248,7 @@ public class MediaFileListFragment extends AbstractListFragment {
                 //ListType.FieldsFiles.FANART,
                 //ListType.FieldsFiles.DIRECTOR, ListType.FieldsFiles.TRAILER,
                 ListType.FieldsFiles.TAGLINE,
-                //ListType.FieldsFiles.PLOT, ListType.FieldsFiles.PLOTOUTLINE, ListType.FieldsFiles.ORIGINALTITLE,
+                ListType.FieldsFiles.PLOT, ListType.FieldsFiles.PLOTOUTLINE, ListType.FieldsFiles.ORIGINALTITLE,
                 //ListType.FieldsFiles.LASTPLAYED, ListType.FieldsFiles.WRITER, ListType.FieldsFiles.STUDIO,
                 //ListType.FieldsFiles.MPAA, ListType.FieldsFiles.CAST, ListType.FieldsFiles.COUNTRY,
                 //ListType.FieldsFiles.IMDBNUMBER, ListType.FieldsFiles.PREMIERED,
@@ -480,6 +480,11 @@ public class MediaFileListFragment extends AbstractListFragment {
                     if (!loc.isDirectory) {
                         final PopupMenu popupMenu = new PopupMenu(getActivity(), v);
                         popupMenu.getMenuInflater().inflate(R.menu.file_list_item, popupMenu.getMenu());
+                        
+                        if (TextUtils.isEmpty(loc.plot)) {
+							popupMenu.getMenu().findItem(R.id.action_info_item).setVisible(false);
+							}
+                        
                         popupMenu.setOnMenuItemClickListener(item -> {
                             int itemId = item.getItemId();
                             if (itemId == R.id.action_queue_item) {
@@ -503,7 +508,10 @@ public class MediaFileListFragment extends AbstractListFragment {
                                 }
                                 playMediaFile(loc.file);
                                 return true;
-                            }
+                            } else if (itemId ==R.id.action_info_item) {
+								showInfoDialog(loc);
+								return true;
+							}
                             return false;
                         });
                         popupMenu.show();
@@ -511,6 +519,16 @@ public class MediaFileListFragment extends AbstractListFragment {
                 }
             }
         };
+
+		private void showInfoDialog(final FileLocation loc) {
+				if (getActivity() == null) return;
+				new androidx.appcompat.app.AlertDialog.Builder(getActivity())
+					.setTitle(loc.Title)
+					.setMessage(loc.plot)
+					.setPositiveButton(R.string.play, (dialog, which) -> playMediaFile(loc.file))
+					.setNegativeButton(android.R.string.cancel, null)
+					.show();
+		}
 
         MediaFileListAdapter(Context context, int resource) {
             super();
@@ -646,6 +664,7 @@ public class MediaFileListFragment extends AbstractListFragment {
         public final String details;
         public final String sizeDuration;
         public final String artUrl;
+        public final String plot;
 
         public final String file;
         public final boolean isDirectory;
@@ -655,11 +674,11 @@ public class MediaFileListFragment extends AbstractListFragment {
         public final boolean isRoot;
 
         public FileLocation(String title, String path, boolean isDir, FileLocation parentDirectory, boolean isRoot) {
-            this(title, path, isDir, parentDirectory, isRoot, null, null, null);
+            this(title, path, isDir, parentDirectory, isRoot, null, null, null, null);
         }
 
         public FileLocation(String title, String path, boolean isDir, FileLocation parentDirectory, boolean isRoot,
-                            String details, String sizeDuration, String artUrl) {
+                            String details, String sizeDuration, String artUrl, String plot) {
             this.title = title;
             this.file = path;
             this.isDirectory = isDir;
@@ -669,6 +688,7 @@ public class MediaFileListFragment extends AbstractListFragment {
             this.details = details;
             this.sizeDuration = sizeDuration;
             this.artUrl = artUrl;
+            this.plot = plot;
         }
 
 
@@ -719,7 +739,7 @@ public class MediaFileListFragment extends AbstractListFragment {
             return new FileLocation(title, itemFile.file,
                                     itemFile.filetype.equalsIgnoreCase(ListType.ItemFile.FILETYPE_DIRECTORY),
                                     parentDirectory, false,
-                                    details, sizeDuration, artUrl);
+                                    details, sizeDuration, artUrl, itemFile.plot);
         }
 
         private FileLocation(Parcel in) {
@@ -730,6 +750,7 @@ public class MediaFileListFragment extends AbstractListFragment {
             this.details = in.readString();
             this.sizeDuration = in.readString();
             this.artUrl = in.readString();
+            this.plot = in.readString();
 
             this.isRoot = (in.readInt() != 0);
             this.parentDirectory = in.readParcelable(getClass().getClassLoader());
@@ -747,6 +768,7 @@ public class MediaFileListFragment extends AbstractListFragment {
             out.writeString(details);
             out.writeString(sizeDuration);
             out.writeString(artUrl);
+            out.writeString(plot);
 
             out.writeInt(isRoot ? 1 : 0);
             out.writeParcelable(parentDirectory, flags);
